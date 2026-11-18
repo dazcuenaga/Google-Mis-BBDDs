@@ -2675,6 +2675,15 @@ function openGuiaImagen(mod, guia, sub) {
     guiaDocBody.innerHTML = guia.html;
     guiaDocBody.scrollTop = 0;
     window.scrollTo(0, 0);
+    // Buscador de una ficha con tabla (ej. Precios SAT Barbas): oculta las filas
+    // `tr[data-q]` que no contienen el texto, sin distinguir mayúsculas ni tildes.
+    const sinTildes = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    guiaDocBody.querySelectorAll('.guia-filtro').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const q = sinTildes(inp.value.trim());
+        guiaDocBody.querySelectorAll('tr[data-q]').forEach((tr) => { tr.hidden = !sinTildes(tr.dataset.q).includes(q); });
+      });
+    });
     guiaDocBody.querySelectorAll('.guia-plano').forEach((p) => {
       p.addEventListener('click', () => { p.classList.toggle('ampliado'); ajustarPlano(p); });
       ajustarPlano(p);

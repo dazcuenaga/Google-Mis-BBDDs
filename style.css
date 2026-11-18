@@ -868,6 +868,29 @@ html, body {
 }
 .guia-doc h2 { clear: both; }
 .guia-doc p { margin: 0 0 12px; }
+/* Precios SAT Barbas: buscador y tabla larga con la primera columna fija al desplazar. */
+.guia-filtro {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.barbas-tabla { min-width: 600px; }
+.barbas-tabla td:first-child, .barbas-tabla th:first-child {
+  position: sticky;
+  left: 0;
+  min-width: 150px;
+  background: var(--surface);
+}
+.barbas-tabla th:first-child { background: var(--surface-2); }
+.barbas-cod { color: var(--text-dim); font-size: 11px; }
+.barbas-nada { color: var(--text-dim); }
+
 /* Franja roja con el error inesperado de la app (ver mostrarErrorApp en app.js). */
 #errorApp {
   position: fixed;

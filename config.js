@@ -782,6 +782,8 @@ const MODULES = [
   buildCabanaModule(),
 
   buildHuertoModule(),
+
+  buildBarbasModule(),
 ];
 
 // ---------------------------------------------------------------------------
@@ -1279,6 +1281,25 @@ function buildHuertoModule() {
 }
 
 // ---------------------------------------------------------------------------
+// PRECIOS SAT BARBAS: tampoco lee ninguna hoja — la tabla de la tarifa de
+// plantel "SAT BARBAS · PRECIOS 2026" (BARBAS_LISTA en barbas-data.js). Es
+// aparte del módulo Plantas (que lee su hoja). Reutiliza la pantalla de Guías
+// (`custom: 'guias'`): la tabla se abre como ficha de texto (`html`), con un
+// buscador.
+// ---------------------------------------------------------------------------
+function buildBarbasModule() {
+  return {
+    id: 'barbas',
+    title: 'Precios SAT Barbas',
+    subtitle: 'Plantel 2026 · precio por 100 plantas',
+    icon: '🌿',
+    custom: 'guias',
+    // Si barbas-data.js no se ha cargado, el módulo sale vacío en vez de romper toda la app.
+    lista: typeof BARBAS_LISTA !== 'undefined' ? BARBAS_LISTA : [],
+  };
+}
+
+// ---------------------------------------------------------------------------
 // CATEGORÍAS DE MÓDULOS: agrupa los módulos de MODULES en un nivel superior
 // de navegación (Módulos → categoría → módulo, en vez de Módulos → módulo
 // directamente). Cada categoría es solo `{id, icon, title, subtitle,
@@ -1304,8 +1325,8 @@ const MODULE_CATEGORIES = [
     id: 'agricultura-ganaderia',
     icon: '🌾',
     title: 'Agricultura y Ganadería',
-    subtitle: 'Animales, Incubaciones, Plantas y Calendario del huerto',
-    moduleIds: ['animales', 'incubaciones', 'plantas', 'huerto'],
+    subtitle: 'Animales, Incubaciones, Plantas, Calendario del huerto y Precios SAT Barbas',
+    moduleIds: ['animales', 'incubaciones', 'plantas', 'huerto', 'barbas'],
   },
   {
     id: 'alimentacion',
