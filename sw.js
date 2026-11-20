@@ -1,4 +1,4 @@
-const CACHE = 'congelados-v100';
+const CACHE = 'congelados-v106';
 const SHELL = [
   './', './index.html', './style.css', './app.js',
   './electricidad-data.js', './fontaneria-data.js', './recetas-data.js', './guias-data.js', './cabana-data.js', './huerto-data.js', './barbas-data.js', './config.js',

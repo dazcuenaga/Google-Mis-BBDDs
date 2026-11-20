@@ -170,6 +170,54 @@ const GUIA_SILICONAS_HTML = `
   <p>Transcripción de un vídeo de Instagram de Tu Vuelta de Tuerca.</p>
 `;
 
+const GUIA_MEZCLA_MOTOSIERRA_HTML = `
+  <p>Mezcla de gasolina y aceite para motores de dos tiempos de la motosierra McCulloch CS 35S.</p>
+  <div class="guia-doc-scroll">
+    <table style="min-width:0">
+      <thead><tr><th class="num">Gasolina (litros)</th><th class="num">Aceite para motores de dos tiempos (litros)</th></tr></thead>
+      <tbody>
+        <tr><td colspan="2" class="centro"><strong>2 % (50:1)</strong></td></tr>
+        <tr><td class="num">5</td><td class="num">0,10</td></tr>
+        <tr><td class="num">10</td><td class="num">0,20</td></tr>
+        <tr><td class="num">15</td><td class="num">0,30</td></tr>
+        <tr><td class="num">20</td><td class="num">0,40</td></tr>
+      </tbody>
+    </table>
+  </div>
+`;
+
+const GUIA_MEZCLA_DESBROZADORA_HTML = `
+  <p>Preparación de la mezcla de combustible para la desbrozadora Anova D553 con el recipiente de mezcla (opcional, fig. 11).</p>
+  <div class="guia-doc-svg" style="text-align:center">
+    <svg viewBox="0 0 300 250" style="min-width:0;max-width:300px;margin:0 auto" role="img" aria-label="Recipiente de mezcla: gas hasta 500 y aceite hasta 40:1">
+      <path d="M95 20h50v22l18 14v178a8 8 0 0 1-8 8H85a8 8 0 0 1-8-8V56l18-14z" fill="#9ca3af" stroke="#6b7280" stroke-width="2"/>
+      <rect x="79" y="90" width="82" height="4" fill="#f59e0b"/>
+      <g stroke="#374151" stroke-width="1.5">
+        <line x1="140" y1="94" x2="156" y2="94"/><line x1="140" y1="128" x2="156" y2="128"/>
+        <line x1="140" y1="162" x2="156" y2="162"/><line x1="140" y1="196" x2="156" y2="196"/><line x1="140" y1="226" x2="156" y2="226"/>
+      </g>
+      <g font-family="sans-serif" font-size="10" fill="#111827">
+        <text x="120" y="97">500</text><text x="120" y="131">400</text><text x="120" y="165">300</text><text x="120" y="199">200</text><text x="120" y="229">100</text>
+        <text x="86" y="80">40:1</text><text x="86" y="150">Oil</text>
+      </g>
+      <g stroke="#dc2626" stroke-width="2">
+        <line x1="79" y1="94" x2="290" y2="94"/><line x1="79" y1="90" x2="290" y2="90"/>
+      </g>
+      <g font-family="sans-serif" font-size="13" fill="currentColor">
+        <text x="186" y="116">Gas</text><text x="186" y="78">Aceite 2 tiempos</text>
+      </g>
+      <path d="M176 112V97M172 103l4-7 4 7M176 68V87M172 81l4 7 4-7" stroke="currentColor" stroke-width="1.5" fill="none"/>
+    </svg>
+    <p class="guia-doc-ayuda">Fig. 11 (opcional) · la franja de aceite es mínima: 40:1 = 1 parte de aceite por cada 40 de gasolina.</p>
+  </div>
+  <ol>
+    <li>Coloque el recipiente de mezcla de combustible sobre una superficie plana y firme.</li>
+    <li>Primero llene la gasolina hasta la escala marcada como gas «500».</li>
+    <li>Luego llene el aceite de motor de 2 tiempos hasta que la escala marque aceite «40:1».</li>
+    <li>Agite suavemente el recipiente y luego llene el tanque de combustible.</li>
+  </ol>
+`;
+
 const GUIAS_LISTA = [
   {
     id: 'multimetro',
@@ -197,4 +245,6 @@ const GUIAS_LISTA = [
   { id: 'lija', icon: '🧽', titulo: 'Tipos de Lija', imagen: 'guias/tipos-de-lija.png' },
   { id: 'tacos', icon: '🔧', titulo: 'Tipos de Tacos', imagen: 'guias/tipos-de-tacos.png' },
   { id: 'siliconas', icon: '🧴', titulo: 'Tipos de Silicona', html: GUIA_SILICONAS_HTML },
+  { id: 'mezcla-motosierra', icon: '⛽', titulo: 'Mezcla Motosierra McCulloch CS 35S', html: GUIA_MEZCLA_MOTOSIERRA_HTML },
+  { id: 'mezcla-desbrozadora', icon: '⛽', titulo: 'Mezcla Desbrozadora Anova D553', html: GUIA_MEZCLA_DESBROZADORA_HTML },
 ];

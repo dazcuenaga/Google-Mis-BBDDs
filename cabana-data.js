@@ -274,9 +274,13 @@ function cabanaTablaVolumenes() {
     <table class="cabana-tabla">
       <thead><tr><th class="centro">Id.</th><th>Descripción</th><th>Material</th><th class="num">Ancho (m)</th><th class="num">Largo (m)</th><th class="num">Grosor (m)</th><th class="num">Volumen (m³)</th></tr></thead>
       <tbody>${filas}</tbody>
-      <tfoot><tr><th colspan="6" class="num">Total</th><td class="num"><strong>15,41</strong></td></tr></tfoot>
+      <tfoot>
+        <tr><th colspan="6" class="num">Total (sin la partida 7)</th><td class="num"><strong>15,41</strong></td></tr>
+        <tr><th colspan="6" class="num">Total con la partida 7</th><td class="num"><strong>16,21</strong></td></tr>
+      </tfoot>
     </table>
-  </div>`;
+  </div>
+  <p class="guia-doc-ayuda">La partida 7 (en rojo) no se cuenta en el total principal; si se hace, el total sube a 16,21 m³.</p>`;
 }
 
 // Una sola ficha: el plano arriba y, debajo, la tabla de volúmenes (los Id. en
