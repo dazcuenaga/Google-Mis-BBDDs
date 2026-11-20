@@ -1150,6 +1150,8 @@ function formValuesFromItem(board, it) {
 }
 
 async function quickUpdate(it, action) {
+  // "Cambiar ubicación" no guarda al instante: pide destino y unidades.
+  if (action.move) { openMoveDialog(it, action.move); return; }
   const values = formValuesFromItem(currentBoard, it);
   if (action.apply) {
     action.apply(values, it);
@@ -1166,6 +1168,118 @@ async function quickUpdate(it, action) {
     showToast(err.message, true);
   }
 }
+
+// ---------- Cambiar ubicación (Congelador / Despensa) ----------
+// Botón rápido definido en config.js (moverUbicacionAction). Un producto es una
+// fila por ubicación (descripción + categoría + tamaño + ubicación) con su
+// cantidad (metida − sacada), así que mover unidades es restarlas en la fila de
+// origen y sumarlas en la de destino:
+//  - se mueven TODAS y no existe en destino: se cambia la ubicación de la fila
+//    (una sola escritura, conserva sus fechas y quién la añadió);
+//  - en cualquier otro caso: en destino se suman a "metida" de la fila que ya
+//    exista (o se crea una nueva solo con lo movido) y en origen se restan de
+//    "metida". "Sacada" no se toca — sigue significando solo lo consumido.
+// El destino se escribe antes que el origen: si falla a medias sobra stock en vez
+// de perderse.
+const moveOverlay = el('moveOverlay');
+const moveForm = el('moveForm');
+const moveInfo = el('moveInfo');
+const moveDest = el('moveDest');
+const moveQty = el('moveQty');
+const moveHint = el('moveHint');
+let moving = null; // { it, cfg } mientras el diálogo está abierto
+
+function openMoveDialog(it, cfg) {
+  const total = parseNum(it[cfg.countKey]);
+  const actual = it[cfg.field];
+  const etiqueta = (v) => (cfg.options.find((o) => normalizeMatch(o.value) === normalizeMatch(v)) || { label: v || 'sin ubicación' }).label;
+  const destinos = cfg.options.filter((o) => normalizeMatch(o.value) !== normalizeMatch(actual));
+  moving = { it, cfg, total };
+  const detalle = [it.tamano, etiqueta(actual)].filter(Boolean).join(' · ');
+  moveInfo.innerHTML = `<strong>${escapeHtml(it[currentBoard.titleField])}</strong><br>${escapeHtml(detalle)} · ${total} ${total === 1 ? 'unidad' : 'unidades'}`;
+  moveDest.innerHTML = destinos.map((o) => `<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`).join('');
+  moveQty.max = String(total);
+  moveQty.value = String(total);
+  moveOverlay.classList.remove('hidden');
+  actualizarAvisoMover();
+}
+
+function closeMoveDialog() {
+  moveOverlay.classList.add('hidden');
+  moving = null;
+}
+
+// Cantidad válida (1…total) y aviso de lo que va a pasar.
+function actualizarAvisoMover() {
+  if (!moving) return;
+  const q = parseNum(moveQty.value);
+  const ok = q > 0 && q <= moving.total;
+  moveHint.textContent = ok
+    ? (q >= moving.total ? 'Se mueven todas las unidades.' : `Se mueven ${q} de ${moving.total}; el resto se queda donde está.`)
+    : `Indica una cantidad entre 1 y ${moving.total}.`;
+  moveForm.querySelector('button[type="submit"]').disabled = !ok;
+}
+
+async function moveItem(it, cfg, dest, qty) {
+  const total = parseNum(it[cfg.countKey]);
+  const hoy = todayISO();
+  const mismo = (a, b) => normalizeMatch(a) === normalizeMatch(b);
+  const enDestino = items.find((x) => x.row !== it.row
+    && cfg.match.every((k) => mismo(x[k], it[k]))
+    && mismo(x[cfg.field], dest));
+  const origen = formValuesFromItem(currentBoard, it);
+
+  if (qty >= total && !enDestino) {
+    origen[cfg.field] = dest;
+    origen[cfg.dateInKey] = hoy;
+    await updateItem(it.row, origen);
+    return;
+  }
+  if (enDestino) {
+    const v = formValuesFromItem(currentBoard, enDestino);
+    v[cfg.inKey] = String(parseNum(v[cfg.inKey]) + qty);
+    v[cfg.dateInKey] = hoy;
+    await updateItem(enDestino.row, v);
+  } else {
+    const v = formValuesFromItem(currentBoard, it);
+    v[cfg.field] = dest;
+    v[cfg.inKey] = String(qty);
+    v[cfg.outKey] = '0';
+    v[cfg.dateInKey] = hoy;
+    v[cfg.dateOutKey] = '';
+    v.anadidaPor = currentUserName;
+    v.fechaAnadida = fromDateInputValue(hoy);
+    await appendItem(v);
+  }
+  origen[cfg.inKey] = String(parseNum(origen[cfg.inKey]) - qty);
+  await updateItem(it.row, origen);
+}
+
+moveQty.addEventListener('input', actualizarAvisoMover);
+el('moveClose').addEventListener('click', closeMoveDialog);
+el('moveCancel').addEventListener('click', closeMoveDialog);
+moveOverlay.addEventListener('click', (e) => { if (e.target === moveOverlay) closeMoveDialog(); });
+moveForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!moving) return;
+  const { it, cfg, total } = moving;
+  const dest = moveDest.value;
+  const qty = parseNum(moveQty.value);
+  if (!dest || !(qty > 0 && qty <= total)) return;
+  const destLabel = moveDest.selectedOptions[0].textContent;
+  const submitBtn = moveForm.querySelector('button[type="submit"]');
+  submitBtn.disabled = true;
+  try {
+    await moveItem(it, cfg, dest, qty);
+    closeMoveDialog();
+    showToast(`Movido a ${destLabel}: ${qty} ${qty === 1 ? 'unidad' : 'unidades'}`, false);
+    await loadItems();
+  } catch (err) {
+    console.error(err);
+    showToast(err.message, true);
+    submitBtn.disabled = false;
+  }
+});
 
 function setStatus(msg) {
   statusEl.textContent = msg;

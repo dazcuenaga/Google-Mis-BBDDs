@@ -1,4 +1,4 @@
-const CACHE = 'congelados-v98';
+const CACHE = 'congelados-v100';
 const SHELL = [
   './', './index.html', './style.css', './app.js',
   './electricidad-data.js', './fontaneria-data.js', './recetas-data.js', './guias-data.js', './cabana-data.js', './huerto-data.js', './barbas-data.js', './config.js',
@@ -7,6 +7,7 @@ const SHELL = [
   './guias/tipos-de-alicate.png', './guias/tipos-de-brocas.png',
   './guias/tipos-de-cabezas-de-tornillos.png', './guias/tipos-de-disco-para-amoladora.png',
   './guias/tipos-de-lija.png', './guias/tipos-de-tacos.png',
+  './guias/guia-tecnica-discos-amoladora.png', './guias/tipos-de-hojas-de-sierra-de-calar.png',
 ];
 
 self.addEventListener('install', (e) => {

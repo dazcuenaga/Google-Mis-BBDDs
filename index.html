@@ -643,6 +643,32 @@
   </div>
 </div>
 
+<!-- Diálogo "Cambiar ubicación" (botón rápido de Congelador/Despensa, ver
+     openMoveDialog en app.js): elegir destino y cuántas unidades se mueven. -->
+<div id="moveOverlay" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Cambiar ubicación</h2>
+      <button id="moveClose" class="icon-btn" type="button">✕</button>
+    </div>
+    <form id="moveForm" class="modal-body">
+      <p id="moveInfo" class="move-info"></p>
+      <label>Mover a
+        <select id="moveDest"></select>
+      </label>
+      <label>Unidades a mover
+        <input id="moveQty" type="number" min="1" step="1" inputmode="numeric">
+      </label>
+      <p id="moveHint" class="move-hint"></p>
+      <div class="modal-actions">
+        <div class="spacer"></div>
+        <button type="button" id="moveCancel" class="btn btn-ghost">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Mover</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- Modal "Aparatos eléctricos" del módulo Electricidad el Rellano -->
 <div id="elecAparatosOverlay" class="modal-overlay hidden">
   <div class="modal">

@@ -193,7 +193,7 @@ html, body {
   gap: 12px;
 }
 
-.card-actions { display: flex; gap: 8px; }
+.card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .quick-btn {
   flex: 1;
   padding: 10px;
@@ -868,6 +868,10 @@ html, body {
 }
 .guia-doc h2 { clear: both; }
 .guia-doc p { margin: 0 0 12px; }
+/* Diálogo "Cambiar ubicación" de Congelador/Despensa. */
+.move-info { margin: 0; font-size: 14px; line-height: 1.45; }
+.move-hint { margin: 0; font-size: 13px; color: var(--text-dim); line-height: 1.45; }
+
 /* Precios SAT Barbas: buscador y tabla larga con la primera columna fija al desplazar. */
 .guia-filtro {
   width: 100%;

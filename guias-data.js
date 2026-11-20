@@ -184,7 +184,16 @@ const GUIAS_LISTA = [
   { id: 'alicate', icon: '🛠️', titulo: 'Tipos de Alicate', imagen: 'guias/tipos-de-alicate.png' },
   { id: 'brocas', icon: '🛠️', titulo: 'Tipos de Brocas', imagen: 'guias/tipos-de-brocas.png' },
   { id: 'cabezas-tornillos', icon: '🔩', titulo: 'Tipos de Cabezas de Tornillos', imagen: 'guias/tipos-de-cabezas-de-tornillos.png' },
-  { id: 'discos-amoladora', icon: '⚙️', titulo: 'Tipos de Disco para Amoladora', imagen: 'guias/tipos-de-disco-para-amoladora.png' },
+  {
+    id: 'discos-amoladora',
+    icon: '⚙️',
+    titulo: 'Tipos de Disco para Amoladora',
+    imagenes: [
+      { id: 'tipos', titulo: 'Tipos de disco', imagen: 'guias/tipos-de-disco-para-amoladora.png' },
+      { id: 'guia-tecnica', titulo: 'Guía técnica (esmeriladora 115 mm)', imagen: 'guias/guia-tecnica-discos-amoladora.png' },
+    ],
+  },
+  { id: 'sierras-calar', icon: '⚒️', titulo: 'Tipos de Hoja de Sierra de Calar', imagen: 'guias/tipos-de-hojas-de-sierra-de-calar.png' },
   { id: 'lija', icon: '🧽', titulo: 'Tipos de Lija', imagen: 'guias/tipos-de-lija.png' },
   { id: 'tacos', icon: '🔧', titulo: 'Tipos de Tacos', imagen: 'guias/tipos-de-tacos.png' },
   { id: 'siliconas', icon: '🧴', titulo: 'Tipos de Silicona', html: GUIA_SILICONAS_HTML },

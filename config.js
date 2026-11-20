@@ -31,6 +31,31 @@ function fechaAnadidaField(col) {
   return { key: 'fechaAnadida', label: 'Fecha añadida', col, type: 'auto', compute: () => fromDateInputValue(todayISO()) };
 }
 
+// Botón rápido "Cambiar ubicación" de Congelador y Despensa (ver moveItem y
+// openMoveDialog en app.js): mueve unidades de un producto de una ubicación a
+// la otra. `opciones` son las dos ubicaciones ({ value, label }; value es lo
+// que se guarda en la hoja, ej. "Arcon"). Un producto es "el mismo" en la otra
+// ubicación si coinciden descripción, categoría y tamaño: si ya existe esa fila
+// se le suman las unidades; si no, se crea. Si se mueven todas las unidades y
+// no existe en destino, basta con cambiar la ubicación de la fila.
+function moverUbicacionAction(opciones) {
+  return {
+    label: 'Cambiar ubicación',
+    variant: 'warn',
+    hideWhen: (it) => parseNum(it.congelada) <= 0,
+    move: {
+      field: 'ubicacion',
+      options: opciones,
+      match: ['descripcion', 'categoria', 'tamano'],
+      countKey: 'congelada',
+      inKey: 'metida',
+      outKey: 'sacada',
+      dateInKey: 'fechaEntrada',
+      dateOutKey: 'fechaSalida',
+    },
+  };
+}
+
 // "★★★☆☆" a partir de un número de estrellas.
 function starsText(n) {
   n = Math.round(parseNum(n));
@@ -420,6 +445,7 @@ const MODULES = [
               values.fechaEntrada = todayISO();
             },
           },
+          moverUbicacionAction([{ value: 'Nevera', label: 'Nevera' }, { value: 'Arcon', label: 'Arcón' }]),
         ],
         // Categoría se rellena como <select> con los valores de categoría que ya
         // existan entre los productos cargados (sin lista fija en el código).
@@ -509,6 +535,7 @@ const MODULES = [
               values.fechaEntrada = todayISO();
             },
           },
+          moverUbicacionAction([{ value: 'Cocina', label: 'Cocina' }, { value: 'Despensa', label: 'Despensa' }]),
         ],
         speciesLookup: { fromItems: true, keyField: 'categoria' },
         selectFromLookup: { fieldKey: 'categoria' },
