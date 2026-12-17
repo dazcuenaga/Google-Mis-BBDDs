@@ -97,6 +97,7 @@ const categoryScreen = el('categoryScreen');
 const categoryModuleList = el('categoryModuleList');
 let currentCategory = null; // categoría actual (objeto de MODULE_CATEGORIES), para el back y para volver tras cerrar un módulo
 const boardList = el('boardList');
+const boardSummaryEl = el('boardSummary');
 const listEl = el('list');
 const statusEl = el('status');
 const searchInput = el('searchInput');
@@ -304,6 +305,47 @@ function showBoards(mod) {
   topIcon.textContent = mod.icon;
   topTitle.textContent = mod.title;
   renderPickerItems(mod.boards);
+  renderBoardSummary(mod);
+}
+
+// Cuadro resumen encima del listado de pestañas de un módulo con `summary`
+// (ej. Viajes: la pestaña TOTAL del Excel del viaje). Es solo de lectura: se
+// leen los valores ya calculados por la hoja (rango `summary.range`; la primera
+// fila son las cabeceras y la última, el total).
+async function renderBoardSummary(mod) {
+  if (!mod.summary) return;
+  boardSummaryEl.innerHTML = '<div class="status">Cargando resumen…</div>';
+  try {
+    const s = mod.summary;
+    const range = `${quoteSheet(s.sheetName)}!${s.range}`;
+    const data = await sheetsFetch(mod.spreadsheetId, `/values/${encodeURIComponent(range)}`);
+    // Si mientras tanto se ha salido de esta pantalla, no se pinta nada.
+    if (currentModule !== mod || boardsScreen.classList.contains('hidden')) return;
+    const rows = (data.values || []).filter((r) => r.some((c) => String(c).trim() !== ''));
+    if (rows.length === 0) { boardSummaryEl.innerHTML = ''; return; }
+    const cols = Math.max(...rows.map((r) => r.length));
+    const cell = (r, i) => escapeHtml(r[i] == null ? '' : String(r[i]));
+    const head = rows[0];
+    const body = rows.slice(1);
+    const totalRow = body.length ? body[body.length - 1] : null;
+    const aprox = totalRow ? parseNum(totalRow[1]) : 0;
+    const pagado = totalRow ? parseNum(totalRow[2]) : 0;
+    const pct = aprox > 0 ? Math.max(0, Math.min(100, Math.round((pagado / aprox) * 100))) : 0;
+    boardSummaryEl.innerHTML = `
+      <div class="viaje-resumen">
+        <h3>${escapeHtml(s.title || 'Resumen')}</h3>
+        <div class="viaje-resumen-scroll">
+          <table>
+            <thead><tr>${Array.from({ length: cols }, (_, i) => `<th${i ? ' class="num"' : ''}>${cell(head, i)}</th>`).join('')}</tr></thead>
+            <tbody>${body.map((r, idx) => `<tr${idx === body.length - 1 ? ' class="total"' : ''}>${Array.from({ length: cols }, (_, i) => `<${i ? 'td class="num"' : 'th'}>${cell(r, i)}</${i ? 'td' : 'th'}>`).join('')}</tr>`).join('')}</tbody>
+          </table>
+        </div>
+        ${aprox > 0 ? `<div class="viaje-progreso" title="Pagado sobre el importe aproximado"><div style="width:${pct}%"></div></div><p class="viaje-progreso-txt">${pct}% pagado</p>` : ''}
+      </div>`;
+  } catch (err) {
+    console.error(err);
+    boardSummaryEl.innerHTML = '<div class="status">No se pudo cargar el resumen.</div>';
+  }
 }
 
 // Pantalla de un nodo "picker" dentro de un módulo con árbol (ej. Animales: Año → Gastos/Población → Resumen/Detalle).
@@ -594,6 +636,7 @@ function renderCategoryModules(cat) {
 // (llevan a otro nivel) o tableros hoja (abren el listado).
 function renderPickerItems(items) {
   boardList.innerHTML = '';
+  boardSummaryEl.innerHTML = ''; // el resumen solo lo pinta showBoards (renderBoardSummary)
   const mod = currentModule;
   items.forEach((node, idx) => {
     const card = document.createElement('div');
@@ -677,10 +720,19 @@ function normalizeMatch(v) {
   return String(v || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 }
 
+// Ruta de lectura de valores. Los tableros con `rawValues: true` (ej. Viajes)
+// piden los valores SIN formato (fechas como número de serie, horas como
+// fracción de día, importes como número) y parseRow los convierte: así no
+// dependen de cómo muestre la hoja la fecha ("21 dic", "18/12/2026"…) ni del
+// símbolo de moneda.
+function valuesPath(board, range) {
+  return `/values/${encodeURIComponent(range)}` + (board.rawValues ? '?valueRenderOption=UNFORMATTED_VALUE' : '');
+}
+
 async function fetchBoardItems(spreadsheetId, board) {
   const start = dataStartRow(board);
   const range = `${quoteSheet(board.sheetName)}!A${start}:${dataRangeEnd(board)}`;
-  const data = await sheetsFetch(spreadsheetId, `/values/${encodeURIComponent(range)}`);
+  const data = await sheetsFetch(spreadsheetId, valuesPath(board, range));
   const rows = data.values || [];
   let boardItems = rows
     .map((r, i) => parseRow(board, r, i + start))
@@ -731,11 +783,40 @@ async function getSheetId(spreadsheetId, sheetName) {
   return sheet.properties.sheetId;
 }
 
+// Número de serie de Google Sheets (días desde 30/12/1899) → dd/mm/aaaa.
+function sheetSerialToDate(n) {
+  const d = new Date(Date.UTC(1899, 11, 30) + Math.round(n) * 86400000);
+  const p = (x) => String(x).padStart(2, '0');
+  return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
+}
+// Fracción de día (0,5833…) → HH:MM.
+function sheetFractionToTime(n) {
+  const m = Math.round((n % 1) * 1440);
+  return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+}
+
 function parseRow(board, rowArr, rowNumber) {
   const obj = { row: rowNumber };
   for (const f of board.fields) {
-    obj[f.key] = rowArr[colToIndex(f.col)] || '';
+    const raw = rowArr[colToIndex(f.col)];
+    if (board.rawValues) {
+      if (raw == null) obj[f.key] = '';
+      else if (typeof raw === 'number') {
+        obj[f.key] = f.type === 'date' ? sheetSerialToDate(raw)
+          : f.type === 'time' ? sheetFractionToTime(raw)
+          : String(Math.round(raw * 1e6) / 1e6);
+      } else {
+        const s = String(raw);
+        const t = f.type === 'time' ? /^(\d{1,2}):(\d{2})(:\d{2})?$/.exec(s.trim()) : null;
+        obj[f.key] = t ? `${t[1].padStart(2, '0')}:${t[2]}` : s;
+      }
+    } else {
+      obj[f.key] = raw || '';
+    }
   }
+  // Campos derivados (no son una columna: se calculan a partir de otros, ej. un
+  // título "Ciudad · Turno" para filas que no tienen un campo de título propio).
+  for (const d of board.derived || []) obj[d.key] = d.fn(obj);
   return obj;
 }
 
@@ -745,7 +826,7 @@ async function loadItems() {
   try {
     const start = dataStartRow(currentBoard);
     const range = `${quoteSheet(currentBoard.sheetName)}!A${start}:${dataRangeEnd(currentBoard)}`;
-    const data = await sheetsFetch(currentModule.spreadsheetId, `/values/${encodeURIComponent(range)}`);
+    const data = await sheetsFetch(currentModule.spreadsheetId, valuesPath(currentBoard, range));
     const rows = data.values || [];
     items = rows
       .map((r, i) => parseRow(currentBoard, r, i + start))
@@ -766,23 +847,42 @@ async function loadItems() {
   }
 }
 
-function buildRowArray(board, values) {
+// `row` (número de fila de la hoja) solo hace falta para los campos calculados
+// con `formula` (ej. Viajes: Diferencia = Precio − Pagado): se escriben como una
+// fórmula de la hoja en esa fila, en vez de un valor fijo, para que la hoja
+// siga calculándola sola. Sin `row` (alta nueva) se dejan vacíos y appendItem
+// los rellena justo después, cuando ya se sabe en qué fila ha quedado.
+function buildRowArray(board, values, row) {
   const arr = new Array(lastColIndex(board) + 1).fill('');
   for (const f of board.fields) {
-    let v = f.type === 'computed' ? f.compute(values) : values[f.key];
+    let v;
+    if (f.type === 'computed') v = f.formula ? (row ? f.formula(row) : '') : f.compute(values);
+    else v = values[f.key];
     if (f.type === 'date') v = fromDateInputValue(v);
+    // Con `rawValues` los importes se envían como número real: un "12.5" como
+    // texto, en una hoja con configuración regional española, no sería un número.
+    if (board.rawValues && f.type === 'number' && v !== '' && v != null) v = parseNum(v);
     arr[colToIndex(f.col)] = v == null ? '' : v;
   }
   return arr;
 }
 
+// `appendMode: 'OVERWRITE'` en un tablero escribe en la primera fila vacía en
+// vez de insertar una fila nueva: en las hojas de Viajes la fila 2 es un TOTAL
+// con SUM(D3:D1000), y una fila insertada justo debajo de la 2 quedaría FUERA
+// de esa suma.
 async function appendItem(values) {
   const range = `${quoteSheet(currentBoard.sheetName)}!A:${lastColLetter(currentBoard)}`;
-  await sheetsFetch(
+  const mode = currentBoard.appendMode || 'INSERT_ROWS';
+  const res = await sheetsFetch(
     currentModule.spreadsheetId,
-    `/values/${encodeURIComponent(range)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
+    `/values/${encodeURIComponent(range)}:append?valueInputOption=USER_ENTERED&insertDataOption=${mode}`,
     { method: 'POST', body: JSON.stringify({ values: [buildRowArray(currentBoard, values)] }) }
   );
+  if (currentBoard.fields.some((f) => f.formula)) {
+    const m = /![A-Z]+(\d+)(?::[A-Z]+\d+)?$/.exec((res && res.updates && res.updates.updatedRange) || '');
+    if (m) await updateItem(Number(m[1]), values);
+  }
 }
 
 async function updateItem(row, values) {
@@ -790,7 +890,7 @@ async function updateItem(row, values) {
   await sheetsFetch(
     currentModule.spreadsheetId,
     `/values/${encodeURIComponent(range)}?valueInputOption=USER_ENTERED`,
-    { method: 'PUT', body: JSON.stringify({ values: [buildRowArray(currentBoard, values)] }) }
+    { method: 'PUT', body: JSON.stringify({ values: [buildRowArray(currentBoard, values, row)] }) }
   );
 }
 
@@ -1447,7 +1547,7 @@ function buildFieldInput(f, value) {
     input.value = value != null ? value : (f.default != null ? f.default : '');
   } else {
     input = document.createElement('input');
-    input.type = f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : f.type === 'url' ? 'url' : 'text';
+    input.type = f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : f.type === 'time' ? 'time' : f.type === 'url' ? 'url' : 'text';
     if (f.placeholder) input.placeholder = f.placeholder;
     if (f.step != null) input.step = f.step;
     if (f.min != null) input.min = f.min;
@@ -1835,7 +1935,9 @@ itemForm.addEventListener('submit', async (e) => {
   if (values.realizada === 'Si' && currentBoard.fields.some((f) => f.key === 'realizada') && currentBoard.fields.some((f) => f.key === 'porcentajeRealizacion')) {
     values.porcentajeRealizacion = 100;
   }
-  if (currentBoard.titleField && !values[currentBoard.titleField]) return;
+  // Un título derivado (ver `derived` en parseRow) no es un campo del formulario.
+  const tituloDerivado = (currentBoard.derived || []).some((d) => d.key === currentBoard.titleField);
+  if (currentBoard.titleField && !tituloDerivado && !values[currentBoard.titleField]) return;
 
   const submitBtn = itemForm.querySelector('button[type="submit"]');
   submitBtn.disabled = true;

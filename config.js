@@ -811,6 +811,8 @@ const MODULES = [
   buildHuertoModule(),
 
   buildBarbasModule(),
+
+  buildViajeModule({ id: 'viaje-navidades-2026', title: 'Navidades 2026', icon: '🎄', spreadsheetId: '13K4jkdbWr1Z8wKc1GQQjdPIt4A9yhOUdy1wlbZpIx3k' }),
 ];
 
 // ---------------------------------------------------------------------------
@@ -1327,6 +1329,163 @@ function buildBarbasModule() {
 }
 
 // ---------------------------------------------------------------------------
+// VIAJES: contabilidad de viajes. Cada Excel de viaje es un módulo (su título es
+// el nombre del Excel). Al abrirlo se ve el resumen de costes de su pestaña
+// TOTAL (`summary`: solo lectura, lo calculan las fórmulas de la hoja) y, debajo,
+// un tablero por cada una de las demás pestañas, con alta/edición/borrado.
+//
+// Particularidades de estas hojas (todas las pestañas): la fila 1 son las
+// cabeceras, la fila 2 es una fila TOTAL con SUM(...3:...1000) y los datos
+// empiezan en la fila 3 (`dataStartRow: 3`); los importes "aproximado" y
+// "diferencia" son FÓRMULAS de la hoja (campos `computed` con `formula`, que se
+// escriben como fórmula en la fila de cada registro, no como valor fijo); y las
+// altas se escriben en la primera fila vacía (`appendMode: 'OVERWRITE'`) para que
+// el registro nuevo quede dentro del rango del SUM de la fila TOTAL.
+// `rawValues`: se leen los valores sin formato (ver valuesPath en app.js).
+//
+// Para añadir otro viaje: otro `buildViajeModule({...})` en MODULES con el id del
+// Excel (y su id en la categoría 'viajes' de MODULE_CATEGORIES).
+// ---------------------------------------------------------------------------
+// Chips Todos / Sin pagar / Pagados según la columna de lo pagado.
+function viajeFiltros(pagadoKey) {
+  return [
+    { label: 'Todos' },
+    { label: 'Sin pagar', match: (it) => parseNum(it[pagadoKey]) <= 0 },
+    { label: 'Pagados', match: (it) => parseNum(it[pagadoKey]) > 0 },
+  ];
+}
+// Etiqueta "Pagado: 82,00 €" para las tarjetas (vacía si no se ha pagado nada).
+function viajePagadoTag(it, pagadoKey) {
+  return parseNum(it[pagadoKey]) > 0 ? [`Pagado: ${formatEuro(it[pagadoKey])}`] : [];
+}
+
+function buildViajeRecorridoBoard() {
+  return {
+    id: 'recorrido', sheetName: 'Recorrido', title: 'Recorrido', icon: '🚗',
+    dataStartRow: 3, rawValues: true, appendMode: 'OVERWRITE',
+    titleField: 'viaje',
+    extraTags: (it) => [it.fecha, it.distancia ? `${String(parseNum(it.distancia)).replace('.', ',')} km` : '', ...viajePagadoTag(it, 'importePagado')].filter(Boolean),
+    badge: { key: 'importeAprox', label: 'aprox.', format: 'euro' },
+    searchFields: ['viaje', 'observaciones'],
+    filters: viajeFiltros('importePagado'),
+    cardClass: (it) => (parseNum(it.importeAprox) > 0 && parseNum(it.importePagado) >= parseNum(it.importeAprox) ? 'finished' : ''),
+    fields: [
+      { key: 'fecha', label: 'Fecha', col: 'A', type: 'date' },
+      { key: 'viaje', label: 'Viaje', col: 'B', type: 'text', required: true, placeholder: 'Ej. Santander → Salamanca' },
+      { key: 'distancia', label: 'Distancia (km)', col: 'C', type: 'number', step: '0.01' },
+      // Gasolina aproximada: 50 € cada 500 km (misma fórmula que la hoja).
+      { key: 'importeAprox', label: 'Importe aprox.', col: 'D', type: 'computed', compute: () => '', formula: (r) => `=C${r}*(50/500)` },
+      { key: 'importePagado', label: 'Importe pagado (€)', col: 'E', type: 'number', step: '0.01' },
+      { key: 'diferencia', label: 'Diferencia', col: 'F', type: 'computed', compute: () => '', formula: (r) => `=D${r}-E${r}` },
+      { key: 'tiempo', label: 'Tiempo (min)', col: 'G', type: 'number', step: '1' },
+      { key: 'observaciones', label: 'Observaciones', col: 'H', type: 'textarea', rows: 4 },
+    ],
+  };
+}
+
+function buildViajeHotelesBoard() {
+  return {
+    id: 'hoteles', sheetName: 'Hoteles', title: 'Hoteles', icon: '🏨',
+    dataStartRow: 3, rawValues: true, appendMode: 'OVERWRITE',
+    titleField: 'hotel',
+    extraTags: (it) => [
+      it.ciudad,
+      it.dia ? `Día ${it.dia}` : '',
+      it.cancelacion ? `Cancelación: ${it.cancelacion}` : '',
+      ...viajePagadoTag(it, 'pagado'),
+    ].filter(Boolean),
+    badge: { key: 'precio', label: 'precio', format: 'euro' },
+    searchFields: ['hotel', 'ciudad'],
+    filters: viajeFiltros('pagado'),
+    cardClass: (it) => (parseNum(it.precio) > 0 && parseNum(it.pagado) >= parseNum(it.precio) ? 'finished' : ''),
+    fields: [
+      { key: 'dia', label: 'Día', col: 'A', type: 'number', step: '1' },
+      { key: 'ciudad', label: 'Ciudad', col: 'B', type: 'text', required: true },
+      { key: 'hotel', label: 'Hotel', col: 'C', type: 'text', required: true },
+      { key: 'pdf', label: 'PDF de la reserva (enlace)', col: 'D', type: 'url' },
+      { key: 'cancelacion', label: 'Cancelación antes del', col: 'E', type: 'date' },
+      { key: 'entrada', label: 'Hora de entrada', col: 'F', type: 'time' },
+      { key: 'salida', label: 'Hora de salida', col: 'G', type: 'time' },
+      { key: 'precio', label: 'Precio (€)', col: 'H', type: 'number', step: '0.01' },
+      { key: 'pagado', label: 'Pagado (€)', col: 'I', type: 'number', step: '0.01' },
+      { key: 'diferencia', label: 'Diferencia', col: 'J', type: 'computed', compute: () => '', formula: (r) => `=H${r}-I${r}` },
+    ],
+  };
+}
+
+function buildViajeRestauracionBoard() {
+  return {
+    id: 'restauracion', sheetName: 'Restauracion', title: 'Restauración', icon: '🍽️',
+    dataStartRow: 3, rawValues: true, appendMode: 'OVERWRITE',
+    // Las filas no siempre tienen restaurante: el título es "Ciudad · Turno".
+    derived: [{ key: 'titulo', fn: (it) => [it.ciudad, it.turno].filter(Boolean).join(' · ') }],
+    titleField: 'titulo',
+    extraTags: (it) => [
+      it.dia ? `Día ${it.dia}` : '',
+      it.restaurante,
+      it.telefono,
+      it.confirmado === 'Si' ? '✔ Confirmado' : '',
+      ...viajePagadoTag(it, 'totalPagado'),
+    ].filter(Boolean),
+    badge: { key: 'totalAprox', label: 'aprox.', format: 'euro' },
+    searchFields: ['ciudad', 'turno', 'restaurante'],
+    filters: viajeFiltros('totalPagado'),
+    facetFilters: [
+      { key: 'ciudad', label: 'Ciudad', value: (it) => it.ciudad },
+      { key: 'turno', label: 'Turno', value: (it) => it.turno },
+    ],
+    cardClass: (it) => (parseNum(it.totalAprox) > 0 && parseNum(it.totalPagado) >= parseNum(it.totalAprox) ? 'finished' : ''),
+    fields: [
+      { key: 'dia', label: 'Día', col: 'A', type: 'number', step: '1' },
+      { key: 'ciudad', label: 'Ciudad', col: 'B', type: 'text', required: true },
+      { key: 'turno', label: 'Turno', col: 'C', type: 'select', options: ['Desayuno', 'Comida', 'Cena'], default: 'Comida' },
+      { key: 'restaurante', label: 'Restaurante', col: 'D', type: 'text' },
+      { key: 'telefono', label: 'Teléfono', col: 'E', type: 'text' },
+      { key: 'confirmado', label: 'Confirmado', col: 'F', type: 'select', options: ['', 'Si', 'No'], default: '' },
+      { key: 'precioPersona', label: 'Precio aprox. por persona (€)', col: 'G', type: 'number', step: '0.01' },
+      // Total aproximado: precio por persona × 3 personas (misma fórmula que la hoja).
+      { key: 'totalAprox', label: 'Total aprox.', col: 'H', type: 'computed', compute: () => '', formula: (r) => `=G${r}*3` },
+      { key: 'totalPagado', label: 'Total pagado (€)', col: 'I', type: 'number', step: '0.01' },
+      { key: 'diferencia', label: 'Diferencia', col: 'J', type: 'computed', compute: () => '', formula: (r) => `=H${r}-I${r}` },
+    ],
+  };
+}
+
+function buildViajeOtrosBoard() {
+  return {
+    id: 'otros', sheetName: 'Otros', title: 'Otros gastos', icon: '🧾',
+    dataStartRow: 3, rawValues: true, appendMode: 'OVERWRITE',
+    titleField: 'gasto',
+    extraTags: (it) => [it.fecha, it.lugar].filter(Boolean),
+    badge: { key: 'importe', label: '', format: 'euro' },
+    searchFields: ['gasto', 'lugar'],
+    fields: [
+      { key: 'fecha', label: 'Fecha', col: 'A', type: 'date', default: 'today' },
+      { key: 'lugar', label: 'Lugar', col: 'B', type: 'text' },
+      { key: 'gasto', label: 'Gasto', col: 'C', type: 'text', required: true },
+      { key: 'importe', label: 'Importe (€)', col: 'D', type: 'number', step: '0.01', required: true },
+    ],
+  };
+}
+
+function buildViajeModule({ id, title, icon, spreadsheetId }) {
+  return {
+    id,
+    title,
+    subtitle: 'Resumen de costes y gastos del viaje',
+    icon,
+    spreadsheetId,
+    summary: { sheetName: 'TOTAL', range: 'B1:E6', title: 'Resumen de costes' },
+    boards: [
+      buildViajeRecorridoBoard(),
+      buildViajeHotelesBoard(),
+      buildViajeRestauracionBoard(),
+      buildViajeOtrosBoard(),
+    ],
+  };
+}
+
+// ---------------------------------------------------------------------------
 // CATEGORÍAS DE MÓDULOS: agrupa los módulos de MODULES en un nivel superior
 // de navegación (Módulos → categoría → módulo, en vez de Módulos → módulo
 // directamente). Cada categoría es solo `{id, icon, title, subtitle,
@@ -1368,5 +1527,12 @@ const MODULE_CATEGORIES = [
     title: 'Infraestructura',
     subtitle: 'Fontanería, Electricidad, Guías y Esquema Cabaña',
     moduleIds: ['fontaneria', 'electricidad-el-rellano', 'guias', 'cabana'],
+  },
+  {
+    id: 'viajes',
+    icon: '✈️',
+    title: 'Viajes',
+    subtitle: 'Contabilidad de viajes: Navidades 2026',
+    moduleIds: ['viaje-navidades-2026'],
   },
 ];
