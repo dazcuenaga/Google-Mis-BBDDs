@@ -1438,7 +1438,7 @@ function buildViajeRestauracionBoard() {
     fields: [
       { key: 'dia', label: 'Día', col: 'A', type: 'number', step: '1' },
       { key: 'ciudad', label: 'Ciudad', col: 'B', type: 'text', required: true },
-      { key: 'turno', label: 'Turno', col: 'C', type: 'select', options: ['Desayuno', 'Comida', 'Cena'], default: 'Comida' },
+      { key: 'turno', label: 'Turno', col: 'C', type: 'select', options: ['Desayuno', 'Comida', 'Cena', 'Otros'], default: 'Comida' },
       { key: 'restaurante', label: 'Restaurante', col: 'D', type: 'text' },
       { key: 'telefono', label: 'Teléfono', col: 'E', type: 'text' },
       { key: 'confirmado', label: 'Confirmado', col: 'F', type: 'select', options: ['', 'Si', 'No'], default: '' },
