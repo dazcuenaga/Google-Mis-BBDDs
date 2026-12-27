@@ -327,10 +327,21 @@ async function renderBoardSummary(mod) {
     const cell = (r, i) => escapeHtml(r[i] == null ? '' : String(r[i]));
     const head = rows[0];
     const body = rows.slice(1);
-    const totalRow = body.length ? body[body.length - 1] : null;
+    // La fila TOTAL se recalcula aquí sumando todas las filas de categorías: la
+    // fórmula de la hoja puede dejar alguna fuera (en Navidades 2026 el total
+    // pagado no incluía OTROS).
+    const euros = (n) => `${n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' })} €`;
+    let totalRow = body.length ? body[body.length - 1] : null;
+    if (totalRow && /total/i.test(String(totalRow[0]))) {
+      const categorias = body.slice(0, -1);
+      totalRow = Array.from({ length: cols }, (_, i) => (i
+        ? euros(categorias.reduce((sum, r) => sum + Math.round(parseNum(r[i]) * 100), 0) / 100)
+        : totalRow[0]));
+      body[body.length - 1] = totalRow;
+    }
     const aprox = totalRow ? parseNum(totalRow[1]) : 0;
     const pagado = totalRow ? parseNum(totalRow[2]) : 0;
-    const pct = aprox > 0 ? Math.max(0, Math.min(100, Math.round((pagado / aprox) * 100))) : 0;
+    const pct = aprox > 0 ? Math.round((pagado / aprox) * 100) : 0;
     boardSummaryEl.innerHTML = `
       <div class="viaje-resumen">
         <h3>${escapeHtml(s.title || 'Resumen')}</h3>
@@ -340,7 +351,7 @@ async function renderBoardSummary(mod) {
             <tbody>${body.map((r, idx) => `<tr${idx === body.length - 1 ? ' class="total"' : ''}>${Array.from({ length: cols }, (_, i) => `<${i ? 'td class="num"' : 'th'}>${cell(r, i)}</${i ? 'td' : 'th'}>`).join('')}</tr>`).join('')}</tbody>
           </table>
         </div>
-        ${aprox > 0 ? `<div class="viaje-progreso" title="Pagado sobre el importe aproximado"><div style="width:${pct}%"></div></div><p class="viaje-progreso-txt">${pct}% pagado</p>` : ''}
+        ${aprox > 0 ? `<div class="viaje-progreso" title="Pagado sobre el importe aproximado"><div style="width:${Math.max(0, Math.min(100, pct))}%"></div></div><p class="viaje-progreso-txt">Pagado ${euros(pagado)} de ${euros(aprox)} previstos (${pct}%)</p>` : ''}
       </div>`;
   } catch (err) {
     console.error(err);

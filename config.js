@@ -1359,6 +1359,14 @@ function viajePagadoTag(it, pagadoKey) {
   return parseNum(it[pagadoKey]) > 0 ? [`Pagado: ${formatEuro(it[pagadoKey])}`] : [];
 }
 
+// Color de la tarjeta según lo pagado frente al aproximado: sin pagar, sin color;
+// pagado igual o menor, verde; pagado de más, rojo. Se compara en céntimos.
+function viajeColor(it, pagadoKey, aproxKey) {
+  const pagado = Math.round(parseNum(it[pagadoKey]) * 100);
+  if (pagado <= 0) return '';
+  return pagado > Math.round(parseNum(it[aproxKey]) * 100) ? 'over' : 'finished';
+}
+
 function buildViajeRecorridoBoard() {
   return {
     id: 'recorrido', sheetName: 'Recorrido', title: 'Recorrido', icon: '🚗',
@@ -1368,7 +1376,7 @@ function buildViajeRecorridoBoard() {
     badge: { key: 'importeAprox', label: 'aprox.', format: 'euro' },
     searchFields: ['viaje', 'observaciones'],
     filters: viajeFiltros('importePagado'),
-    cardClass: (it) => (parseNum(it.importeAprox) > 0 && parseNum(it.importePagado) >= parseNum(it.importeAprox) ? 'finished' : ''),
+    cardClass: (it) => viajeColor(it, 'importePagado', 'importeAprox'),
     fields: [
       { key: 'fecha', label: 'Fecha', col: 'A', type: 'date' },
       { key: 'viaje', label: 'Viaje', col: 'B', type: 'text', required: true, placeholder: 'Ej. Santander → Salamanca' },
@@ -1397,7 +1405,7 @@ function buildViajeHotelesBoard() {
     badge: { key: 'precio', label: 'precio', format: 'euro' },
     searchFields: ['hotel', 'ciudad'],
     filters: viajeFiltros('pagado'),
-    cardClass: (it) => (parseNum(it.precio) > 0 && parseNum(it.pagado) >= parseNum(it.precio) ? 'finished' : ''),
+    cardClass: (it) => viajeColor(it, 'pagado', 'precio'),
     fields: [
       { key: 'dia', label: 'Día', col: 'A', type: 'number', step: '1' },
       { key: 'ciudad', label: 'Ciudad', col: 'B', type: 'text', required: true },
@@ -1434,7 +1442,7 @@ function buildViajeRestauracionBoard() {
       { key: 'ciudad', label: 'Ciudad', value: (it) => it.ciudad },
       { key: 'turno', label: 'Turno', value: (it) => it.turno },
     ],
-    cardClass: (it) => (parseNum(it.totalAprox) > 0 && parseNum(it.totalPagado) >= parseNum(it.totalAprox) ? 'finished' : ''),
+    cardClass: (it) => viajeColor(it, 'totalPagado', 'totalAprox'),
     fields: [
       { key: 'dia', label: 'Día', col: 'A', type: 'number', step: '1' },
       { key: 'ciudad', label: 'Ciudad', col: 'B', type: 'text', required: true },
@@ -1459,6 +1467,8 @@ function buildViajeOtrosBoard() {
     extraTags: (it) => [it.fecha, it.lugar].filter(Boolean),
     badge: { key: 'importe', label: '', format: 'euro' },
     searchFields: ['gasto', 'lugar'],
+    // En Otros el importe es siempre el real: todo lo introducido está pagado.
+    cardClass: (it) => (parseNum(it.importe) > 0 ? 'finished' : ''),
     fields: [
       { key: 'fecha', label: 'Fecha', col: 'A', type: 'date', default: 'today' },
       { key: 'lugar', label: 'Lugar', col: 'B', type: 'text' },

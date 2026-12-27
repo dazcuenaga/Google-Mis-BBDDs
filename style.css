@@ -15,6 +15,8 @@
   --reading-border: #7c5423;
   --finished-bg: #163a26;
   --finished-border: #245c3c;
+  --over-bg: #401c22;
+  --over-border: #7a2e39;
   --nevera-bg: #12324a;
   --nevera-border: #1f5478;
   --arcon-bg: #163a26;
@@ -407,6 +409,8 @@ html, body {
 
 .card.reading { background: var(--reading-bg); border-color: var(--reading-border); }
 .card.finished { background: var(--finished-bg); border-color: var(--finished-border); }
+/* Viajes: pagado por encima del importe aproximado. */
+.card.over { background: var(--over-bg); border-color: var(--over-border); }
 .card.nevera { background: var(--nevera-bg); border-color: var(--nevera-border); }
 .card.arcon { background: var(--arcon-bg); border-color: var(--arcon-border); }
 .card.hue-a { background: var(--hue-a-bg); border-color: var(--hue-a-border); }
@@ -990,6 +994,8 @@ html, body {
     --reading-border: #f4d29e;
     --finished-bg: #e5f7ec;
     --finished-border: #b7e6c7;
+    --over-bg: #fde8e8;
+    --over-border: #f3b4b4;
     --nevera-bg: #e3f1fd;
     --nevera-border: #b6ddf7;
     --arcon-bg: #e5f7ec;
